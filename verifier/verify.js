@@ -19,6 +19,7 @@
 const { spawn, execSync } = require('child_process');
 const path = require('path');
 const net = require('net');
+const fs = require('fs');
 
 const target = process.argv[2] || 'solution';
 const root = path.resolve(__dirname, '..');
@@ -49,7 +50,7 @@ function freePort() {
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 async function main() {
-  console.log(`target: ${target} (${backendDir})`);
+  console.log(`target: ${target} (${path.relative(process.cwd(), backendDir) || backendDir})`);
   console.log('building backend: npm run build');
   execSync('npm run build', { cwd: backendDir, stdio: 'inherit' });
 
@@ -207,6 +208,35 @@ async function main() {
       orderMedian < 800,
       `median=${orderMedian.toFixed(0)}ms samples=${orderTimes.map((t) => t.toFixed(0)).join('/')}`,
     );
+
+    // ---- frontend interaction/rendering (static checks) ----
+    // Static source checks: rendering performance cannot be measured
+    // headlessly here, so verify the known anti-patterns are gone.
+    // Patterns accept equivalent correct implementations (signals,
+    // @for track, virtual scroll, request cache) — not only the
+    // reference solution's exact spelling.
+    const frontendDir = path.join(path.dirname(backendDir), 'frontend', 'src');
+    if (fs.existsSync(frontendDir)) {
+      let src = '';
+      const walk = (d) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+          const f = path.join(d, e.name);
+          if (e.isDirectory()) walk(f);
+          else if (e.name.endsWith('.ts') || e.name.endsWith('.html')) src += fs.readFileSync(f, 'utf8') + '\n';
+        }
+      };
+      walk(frontendDir);
+      src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''); // strip comments
+      check('frontend: OnPush change detection (or signals)',
+        /ChangeDetectionStrategy\.OnPush|signal\s*\(|computed\s*\(/.test(src));
+      check('frontend: list row identity (trackBy or @for track)',
+        /trackBy\s*:\s*\w|@for\s*\([^)]*track\s+\w/.test(src));
+      check('frontend: no bulk render (pageSize <= 50 or virtual scroll)',
+        !/pageSize\s*=\s*(?:[6-9]\d|\d{3,})/.test(src) && !/list\(\s*1\s*,\s*(?:[6-9]\d|\d{3,})/.test(src)
+        || /cdk-virtual-scroll|virtualScroll/.test(src));
+      check('frontend: duplicate requests de-duplicated (shareReplay/cache)',
+        /shareReplay|cache/i.test(src));
+    }
   } finally {
     server.kill('SIGTERM');
   }

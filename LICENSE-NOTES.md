@@ -6,7 +6,7 @@
 数据集为代码内确定性生成的模拟数据，不含任何第三方题包、客户代码或
 受版权保护的文本。原创部分以 MIT 许可证授权使用。
 
-## 第三方依赖（均为 MIT 许可证）
+## 第三方依赖（MIT / Apache-2.0，见表）
 
 后端（initial/backend、solution/backend）：
 
@@ -29,6 +29,10 @@
 | @angular/platform-browser | ^19.0.0 | MIT |
 | rxjs | ^7.8.1 | Apache-2.0 |
 | typescript（dev） | ~5.7.0 | Apache-2.0 |
+| zone.js | ~0.15.0 | MIT |
+| @angular/build（dev） | ^19.0.0 | MIT |
+| @angular/cli（dev） | ^19.0.0 | MIT |
+| @angular/compiler-cli（dev） | ^19.0.0 | MIT |
 
 verifier/verify.js 零第三方依赖，仅用 Node.js 标准库。
 

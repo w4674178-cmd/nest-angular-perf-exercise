@@ -43,6 +43,8 @@
 - 相同请求重复访问中位延迟 **< 150ms**（初始约 490ms）
 - `GET /orders?pageSize=100` 中位延迟 **< 800ms**（初始约 1200ms）
 - 功能与回归检查全部通过（总数、分页、筛选、搜索、详情、404、字段形状）
+- 前端静态检查通过：OnPush（或 signals）、trackBy（或 @for track）、
+  不批量渲染（分页 ≤50 或虚拟滚动）、重复请求去重（shareReplay/缓存）
 
 阈值留了很大余量：只要消除 N+1 并加缓存（或等效优化）即可通过，
 不要求与参考解写法一致。
@@ -72,19 +74,22 @@ PORT=3000 npm start
 # curl 'http://localhost:3000/products?page=1&pageSize=20'
 ```
 
-前端为最小 Angular 工程（standalone 组件），可做类型检查：
+前端为 Angular 19 工程（standalone 组件），可构建也可本地启动
+（先按上面启动后端，前端默认连 http://localhost:3000）：
 
 ```bash
 cd initial/frontend       # 或 solution/frontend
 npm install
-npm run typecheck
+npm run build             # ng build，产物在 dist/
+npm start                 # ng serve，http://localhost:4200
+npm run typecheck         # 仅类型检查
 ```
 
 ## 如何验证
 
 ```bash
-node verifier/verify.js initial    # 期望：功能全过，性能 3 项 FAIL，退出码 1
-node verifier/verify.js solution   # 期望：15 项全 PASS，退出码 0
+node verifier/verify.js initial    # 期望：功能全过，性能 3 项 + 前端 4 项 FAIL，退出码 1
+node verifier/verify.js solution   # 期望：19 项全 PASS，退出码 0
 ```
 
 verifier 会自动构建并启动被测后端、跑完检查后关闭。也可以传任意
