@@ -101,3 +101,18 @@ verifier 会自动构建并启动被测后端、跑完检查后关闭。也可�
   category/status/id 建内存索引；列表接口加 30 秒 TTL 响应缓存。
 - 前端：`OnPush` + `trackBy` + 服务端分页（20 行/页）+
   `shareReplay` 请求去重/缓存 + async pipe。
+
+## 实测结果（2026-12-28，Node v24.22.1 / Linux x86_64）
+
+`node verifier/verify.js <initial|solution>` 实测中位延迟，原始输出见
+[VERIFICATION.md](VERIFICATION.md)：
+
+| 检查 | 阈值 | initial 实测 | solution 实测 |
+|---|---|---|---|
+| `GET /products?pageSize=100`（不同页） | < 800ms | 2451ms | 15ms |
+| 相同请求重复访问（缓存） | < 150ms | 492ms | 2ms |
+| `GET /orders?pageSize=100` | < 800ms | 1225ms | 14ms |
+
+initial：12 项功能/回归全过，性能 3 项 + 前端静态 4 项 FAIL（退出码 1）。
+solution：19 项全 PASS（退出码 0）。initial / solution 前端 `ng build`
+均成功（initial 初始包 167.08 kB、solution 176.24 kB，raw size）。
